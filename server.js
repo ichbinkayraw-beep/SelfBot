@@ -4,7 +4,7 @@ const path = require("path");
 
 const PORT = process.env.PORT || 3000;
 const PANEL_PASSWORD = process.env.PANEL_PASSWORD || ""; // önerilir
-const APP_ID = process.env.APP_ID || ""; // opsiyonel: logo için Discord Application ID
+const APP_ID = process.env.APP_ID || "1581354295159296183"; // logo için Discord Application ID
 const SELF_URL = process.env.RENDER_EXTERNAL_URL || process.env.SELF_URL || "";
 
 let config = {
@@ -162,7 +162,12 @@ function stop() {
 
 // ---------- Web paneli ----------
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "5mb" }));
+app.set("trust proxy", true);
+
+let logoBuf = null;
+let logoMime = "image/png";
+let logoVer = 0;
 const fs = require("fs");
 app.use(express.static(path.join(__dirname, "public")));
 app.get("/", (req, res) => {
@@ -182,6 +187,22 @@ function auth(req, res, next) {
 }
 
 app.get("/ping", (_, res) => res.send("ok"));
+
+app.get("/logo", (_, res) => {
+  if (!logoBuf) return res.status(404).end();
+  res.set("Content-Type", logoMime).send(logoBuf);
+});
+
+app.post("/api/logo", auth, (req, res) => {
+  const m = /^data:(image\/(png|jpeg|webp));base64,(.+)$/.exec((req.body && req.body.data) || "");
+  if (!m) return res.status(400).json({ error: "Geçersiz resim" });
+  logoMime = m[1];
+  logoBuf = Buffer.from(m[3], "base64");
+  logoVer++;
+  const base = SELF_URL || `${req.protocol}://${req.get("host")}`;
+  config.logo = `${base}/logo?v=${logoVer}`;
+  res.json({ ok: true, url: config.logo });
+});
 
 app.get("/api/state", auth, (_, res) => {
   res.json({
