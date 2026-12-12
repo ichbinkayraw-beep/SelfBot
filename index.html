@@ -51,8 +51,14 @@
   <label>Açıklama 2</label>
   <input id="d2" placeholder="Alt satır">
 
-  <label>Açıklama 3 (logo üzerine gelince)</label>
+  <label>Açıklama 3 (altta ayrı kart)</label>
   <input id="d3" placeholder="Opsiyonel">
+
+  <label>Açıklama 4 (altta ayrı kart)</label>
+  <input id="d4" placeholder="Opsiyonel">
+
+  <label>Açıklama 5 (altta ayrı kart)</label>
+  <input id="d5" placeholder="Opsiyonel">
 
   <label>Logo (resim yükle)</label>
   <input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp">
@@ -93,7 +99,7 @@ async function refresh() {
     $("status").className = "status " + st.state;
     $("stText").textContent = st.message + (st.user ? " — " + st.user : "");
     if (!filled) {
-      for (const k of ["title", "d1", "d2", "d3", "logo"]) $(k).value = s.config[k] || "";
+      for (const k of ["title", "d1", "d2", "d3", "d4", "d5", "logo"]) $(k).value = s.config[k] || "";
       if (s.hasToken) $("token").value = s.config.token;
       setLogo(s.config.logo);
       filled = true;
@@ -102,7 +108,7 @@ async function refresh() {
 }
 
 async function startRpc() {
-  const body = { token: $("token").value, title: $("title").value, d1: $("d1").value, d2: $("d2").value, d3: $("d3").value, logo: $("logo").value };
+  const body = { token: $("token").value, title: $("title").value, d1: $("d1").value, d2: $("d2").value, d3: $("d3").value, d4: $("d4").value, d5: $("d5").value, logo: $("logo").value };
   try {
     const r = await api("/api/start", "POST", body);
     if (r.error) alert(r.error);
