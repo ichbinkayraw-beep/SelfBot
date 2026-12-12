@@ -54,8 +54,9 @@
   <label>Açıklama 3 (logo üzerine gelince)</label>
   <input id="d3" placeholder="Opsiyonel">
 
-  <label>Logo URL</label>
-  <input id="logo" placeholder="https://.../logo.png">
+  <label>Logo (resim yükle)</label>
+  <input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp">
+  <input id="logo" type="hidden">
 
   <div class="row">
     <button class="go" onclick="startRpc()">Başlat / Güncelle</button>
@@ -110,6 +111,31 @@ async function startRpc() {
   } catch (e) {}
 }
 async function stopRpc() { try { await api("/api/stop", "POST"); refresh(); } catch (e) {} }
+
+$("logoFile").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = async () => {
+    const size = 512;
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const ctx = c.getContext("2d");
+    const s = Math.min(img.width, img.height);
+    ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+    const data = c.toDataURL("image/png");
+    try {
+      const r = await api("/api/logo", "POST", { data });
+      if (r.error) return alert(r.error);
+      $("logo").value = r.url;
+      $("logoBox").innerHTML = "";
+      const p = new Image();
+      p.src = data;
+      $("logoBox").appendChild(p);
+    } catch (err) {}
+  };
+  img.src = URL.createObjectURL(file);
+});
 
 refresh();
 setInterval(refresh, 5000);
