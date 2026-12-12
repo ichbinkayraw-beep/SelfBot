@@ -163,7 +163,17 @@ function stop() {
 // ---------- Web paneli ----------
 const app = express();
 app.use(express.json());
+const fs = require("fs");
 app.use(express.static(path.join(__dirname, "public")));
+app.get("/", (req, res) => {
+  const candidates = [
+    path.join(__dirname, "public", "index.html"),
+    path.join(__dirname, "index.html"),
+  ];
+  const f = candidates.find((p) => fs.existsSync(p));
+  if (f) return res.sendFile(f);
+  res.status(500).send("index.html bulunamadı. Dosyayı public/index.html olarak yükle.");
+});
 
 function auth(req, res, next) {
   if (!PANEL_PASSWORD) return next();
