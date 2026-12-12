@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Discord RPC Panel</title>
+<style>
+  :root{--bg:#1e1f22;--card:#2b2d31;--inp:#1e1f22;--txt:#f2f3f5;--mut:#949ba4;--acc:#5865f2;--ok:#23a559;--err:#f23f43}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,Segoe UI,Roboto,sans-serif;display:flex;justify-content:center;padding:24px}
+  .card{width:100%;max-width:440px;background:var(--card);border-radius:14px;padding:24px}
+  .head{text-align:center;margin-bottom:18px}
+  .logo{width:84px;height:84px;border-radius:50%;background:var(--acc);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:38px;overflow:hidden}
+  .logo img{width:100%;height:100%;object-fit:cover}
+  h1{margin:0;font-size:22px}
+  .sub{color:var(--mut);font-size:13px;margin-top:4px}
+  label{display:block;font-size:12px;color:var(--mut);margin:12px 0 5px;text-transform:uppercase;letter-spacing:.4px}
+  input{width:100%;padding:11px 12px;background:var(--inp);border:1px solid #111214;border-radius:8px;color:var(--txt);font-size:14px;outline:none}
+  input:focus{border-color:var(--acc)}
+  .row{display:flex;gap:10px;margin-top:18px}
+  button{flex:1;padding:12px;border:0;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;color:#fff}
+  .go{background:var(--acc)} .stop{background:#4e5058}
+  .status{margin-top:16px;text-align:center;font-size:13px;color:var(--mut)}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mut);margin-right:6px}
+  .running .dot{background:var(--ok)} .error .dot{background:var(--err)} .connecting .dot{background:#f0b232}
+  .note{margin-top:14px;font-size:11px;color:var(--mut);text-align:center}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="head">
+    <div class="logo" id="logoBox">🎮</div>
+    <h1>Discord RPC</h1>
+    <div class="sub">7/24 aktif durum paneli</div>
+  </div>
+
+  <div id="passWrap" style="display:none">
+    <label>Panel Şifresi</label>
+    <input id="pass" type="password" placeholder="Panel şifresi">
+  </div>
+
+  <label>Token</label>
+  <input id="token" type="password" placeholder="Discord token" autocomplete="off">
+
+  <label>Başlık</label>
+  <input id="title" placeholder="Örn: Oynuyor: Benim Oyunum">
+
+  <label>Açıklama 1</label>
+  <input id="d1" placeholder="Üst satır">
+
+  <label>Açıklama 2</label>
+  <input id="d2" placeholder="Alt satır">
+
+  <label>Açıklama 3 (logo üzerine gelince)</label>
+  <input id="d3" placeholder="Opsiyonel">
+
+  <label>Logo URL</label>
+  <input id="logo" placeholder="https://.../logo.png">
+
+  <div class="row">
+    <button class="go" onclick="startRpc()">Başlat / Güncelle</button>
+    <button class="stop" onclick="stopRpc()">Durdur</button>
+  </div>
+
+  <div class="status" id="status"><span class="dot"></span><span id="stText">...</span></div>
+  <div class="note">Token sunucuda sadece bellekte tutulur.</div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const hdr = () => ({ "Content-Type": "application/json", "x-panel-pass": localStorage.getItem("pp") || $("pass").value });
+let filled = false;
+
+async function api(path, method = "GET", body) {
+  const r = await fetch(path, { method, headers: hdr(), body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) { $("passWrap").style.display = "block"; throw new Error("auth"); }
+  return r.json();
+}
+
+function setLogo(url) {
+  const box = $("logoBox");
+  if (url) { box.innerHTML = ""; const i = new Image(); i.src = url; i.onerror = () => (box.textContent = "🎮"); box.appendChild(i); }
+  else box.textContent = "🎮";
+}
+
+async function refresh() {
+  try {
+    const s = await api("/api/state");
+    if ($("pass").value) localStorage.setItem("pp", $("pass").value);
+    $("passWrap").style.display = "none";
+    const st = s.status;
+    $("status").className = "status " + st.state;
+    $("stText").textContent = st.message + (st.user ? " — " + st.user : "");
+    if (!filled) {
+      for (const k of ["title", "d1", "d2", "d3", "logo"]) $(k).value = s.config[k] || "";
+      if (s.hasToken) $("token").value = s.config.token;
+      setLogo(s.config.logo);
+      filled = true;
+    }
+  } catch (e) {}
+}
+
+async function startRpc() {
+  const body = { token: $("token").value, title: $("title").value, d1: $("d1").value, d2: $("d2").value, d3: $("d3").value, logo: $("logo").value };
+  try {
+    const r = await api("/api/start", "POST", body);
+    if (r.error) alert(r.error);
+    setLogo(body.logo);
+    refresh();
+  } catch (e) {}
+}
+async function stopRpc() { try { await api("/api/stop", "POST"); refresh(); } catch (e) {} }
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
