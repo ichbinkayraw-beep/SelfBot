@@ -13,6 +13,8 @@ let config = {
   d1: "",
   d2: "",
   d3: "",
+  d4: "",
+  d5: "",
   logo: "",
 };
 let status = { state: "stopped", message: "Kapalı", user: null };
@@ -56,16 +58,16 @@ function buildActivity() {
   };
   if (APP_ID) a.application_id = APP_ID;
   if (imageKey) {
-    a.assets = { large_image: imageKey, large_text: config.d3 || config.title || "" };
-  } else if (config.d3) {
-    // logo yoksa 3. açıklamayı da görünür yap
-    a.state = [config.d2, config.d3].filter(Boolean).join(" • ");
+    a.assets = { large_image: imageKey, large_text: config.title || "" };
   }
   return a;
 }
 
 function presencePayload() {
-  return { since: null, activities: [buildActivity()], status: "online", afk: false };
+  const extras = [config.d3, config.d4, config.d5]
+    .filter(Boolean)
+    .map((t) => ({ name: t, type: 0 }));
+  return { since: null, activities: [buildActivity(), ...extras], status: "online", afk: false };
 }
 
 function cleanup() {
@@ -215,7 +217,7 @@ app.get("/api/state", auth, (_, res) => {
 app.post("/api/start", auth, async (req, res) => {
   const b = req.body || {};
   if (b.token && !b.token.startsWith("•")) config.token = b.token.trim();
-  for (const k of ["title", "d1", "d2", "d3", "logo"]) {
+  for (const k of ["title", "d1", "d2", "d3", "d4", "d5", "logo"]) {
     if (typeof b[k] === "string") config[k] = b[k].trim();
   }
   if (!config.token) return res.status(400).json({ error: "Token gerekli" });
